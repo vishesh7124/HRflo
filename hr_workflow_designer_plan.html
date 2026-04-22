@@ -1,0 +1,524 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .plan { padding: 1.5rem 0; }
+  .hero { margin-bottom: 2rem; }
+  .hero h1 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .hero p { font-size: 14px; color: var(--color-text-secondary); margin-top: 4px; line-height: 1.6; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab { padding: 6px 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 13px; cursor: pointer; background: var(--color-background-primary); color: var(--color-text-secondary); transition: all .15s; }
+  .tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); font-weight: 500; }
+  .tab:hover:not(.active) { background: var(--color-background-secondary); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Architecture panel */
+  .folder-tree { font-size: 13px; font-family: var(--font-mono); line-height: 2; color: var(--color-text-secondary); background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem; }
+  .folder-tree .dir { color: var(--color-text-primary); font-weight: 500; }
+  .folder-tree .file { color: var(--color-text-secondary); }
+  .folder-tree .comment { color: var(--color-text-tertiary); font-style: italic; }
+
+  /* Workflow cards */
+  .wf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .wf-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; background: var(--color-background-primary); }
+  .wf-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .wf-icon { width: 32px; height: 32px; border-radius: var(--border-radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 15px; }
+  .wf-card h3 { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+  .wf-card .subtitle { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 10px; }
+  .step-list { list-style: none; }
+  .step-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--color-text-secondary); padding: 3px 0; line-height: 1.5; }
+  .step-num { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; flex-shrink: 0; margin-top: 1px; }
+  .node-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; margin: 2px 2px; white-space: nowrap; }
+
+  /* Node types panel */
+  .node-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .node-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; background: var(--color-background-primary); }
+  .node-card-head { padding: 10px 14px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .node-card-body { padding: 0 14px 12px; }
+  .field-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 12px; }
+  .field-row:last-child { border-bottom: none; }
+  .field-name { color: var(--color-text-primary); flex: 1; }
+  .field-type { color: var(--color-text-secondary); font-family: var(--font-mono); font-size: 11px; }
+  .field-req { font-size: 10px; padding: 1px 6px; border-radius: 10px; background: var(--color-background-danger); color: var(--color-text-danger); }
+  .field-opt { font-size: 10px; padding: 1px 6px; border-radius: 10px; background: var(--color-background-secondary); color: var(--color-text-tertiary); }
+
+  /* Tech stack */
+  .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .tech-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem; background: var(--color-background-primary); }
+  .tech-card h4 { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 8px; }
+  .tech-tag { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 12px; margin: 2px 2px; border: 0.5px solid var(--color-border-secondary); color: var(--color-text-secondary); background: var(--color-background-secondary); }
+
+  /* Timeline */
+  .timeline { position: relative; }
+  .timeline::before { content: ''; position: absolute; left: 16px; top: 24px; bottom: 24px; width: 1px; background: var(--color-border-secondary); }
+  .tl-item { display: flex; gap: 16px; margin-bottom: 20px; position: relative; }
+  .tl-dot { width: 33px; height: 33px; border-radius: 50%; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px; font-weight: 500; color: var(--color-text-secondary); z-index: 1; }
+  .tl-content { flex: 1; padding-top: 6px; }
+  .tl-content h4 { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+  .tl-content p { font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; }
+  .tl-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tl-tag { padding: 2px 8px; border-radius: 10px; font-size: 11px; border: 0.5px solid var(--color-border-tertiary); color: var(--color-text-secondary); }
+
+  /* color helpers */
+  .bg-green { background: #EAF3DE; }
+  .bg-blue { background: #E6F1FB; }
+  .bg-amber { background: #FAEEDA; }
+  .bg-coral { background: #FAECE7; }
+  .bg-purple { background: #EEEDFE; }
+  .txt-green { color: #3B6D11; }
+  .txt-blue { color: #185FA5; }
+  .txt-amber { color: #854F0B; }
+  .txt-coral { color: #993C1D; }
+  .txt-purple { color: #534AB7; }
+
+  .section-label { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-tertiary); margin-bottom: 10px; }
+  .divider { height: 0.5px; background: var(--color-border-tertiary); margin: 1.5rem 0; }
+</style>
+
+<div class="plan">
+  <div class="hero">
+    <h1>HR Workflow Designer — Implementation Plan</h1>
+    <p>Tredence Full Stack Intern Case Study &nbsp;·&nbsp; React + React Flow + TypeScript + Vite</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="show('arch')">Folder Structure</button>
+    <button class="tab" onclick="show('workflows')">HR Workflows</button>
+    <button class="tab" onclick="show('nodes')">Node Forms</button>
+    <button class="tab" onclick="show('api')">Mock API</button>
+    <button class="tab" onclick="show('tech')">Tech Stack</button>
+    <button class="tab" onclick="show('timeline')">Build Order</button>
+  </div>
+
+  <!-- ARCH -->
+  <div class="panel active" id="panel-arch">
+    <div class="section-label">Clean folder structure — key evaluation criterion</div>
+    <div class="folder-tree">
+<span class="dir">src/</span><br>
+&nbsp;├── <span class="dir">api/</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// all mock API calls isolated here</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="file">automations.ts</span> &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// GET /automations</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="file">simulate.ts</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// POST /simulate</span><br>
+&nbsp;│&nbsp;&nbsp; └── <span class="file">mockData.ts</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// static mock responses</span><br>
+<br>
+&nbsp;├── <span class="dir">components/</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="dir">nodes/</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// custom React Flow nodes</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">StartNode.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">TaskNode.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">ApprovalNode.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">AutomatedNode.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">EndNode.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; └── <span class="file">BaseNode.tsx</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// shared wrapper for all nodes</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="dir">forms/</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// per-node configuration forms</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">StartForm.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">TaskForm.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">ApprovalForm.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">AutomatedForm.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">EndForm.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">KeyValueEditor.tsx</span><span class="comment">// reusable KV input</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; └── <span class="file">NodeFormPanel.tsx</span> &nbsp;<span class="comment">// dispatcher → right form</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="dir">canvas/</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">WorkflowCanvas.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; ├── <span class="file">NodeSidebar.tsx</span> &nbsp;&nbsp;&nbsp;<span class="comment">// drag source palette</span><br>
+&nbsp;│&nbsp;&nbsp; │&nbsp;&nbsp; └── <span class="file">CanvasToolbar.tsx</span><br>
+&nbsp;│&nbsp;&nbsp; └── <span class="dir">sandbox/</span><br>
+&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ├── <span class="file">SandboxPanel.tsx</span><br>
+&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; └── <span class="file">ExecutionLog.tsx</span><br>
+<br>
+&nbsp;├── <span class="dir">hooks/</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// custom hooks</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="file">useWorkflow.ts</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// nodes + edges state</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="file">useNodeForm.ts</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// selected node form state</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="file">useAutomations.ts</span> &nbsp;&nbsp;&nbsp;<span class="comment">// fetch mock automations</span><br>
+&nbsp;│&nbsp;&nbsp; └── <span class="file">useSimulate.ts</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// run sandbox simulation</span><br>
+<br>
+&nbsp;├── <span class="dir">store/</span><br>
+&nbsp;│&nbsp;&nbsp; └── <span class="file">workflowStore.ts</span> &nbsp;&nbsp;&nbsp;<span class="comment">// Zustand global state</span><br>
+<br>
+&nbsp;├── <span class="dir">types/</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="file">nodes.ts</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// NodeData discriminated union</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="file">workflow.ts</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// WorkflowGraph, SimResult</span><br>
+&nbsp;│&nbsp;&nbsp; └── <span class="file">api.ts</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// AutomationAction etc.</span><br>
+<br>
+&nbsp;├── <span class="dir">utils/</span><br>
+&nbsp;│&nbsp;&nbsp; ├── <span class="file">graphValidation.ts</span> &nbsp;<span class="comment">// DAG checks, cycle detection</span><br>
+&nbsp;│&nbsp;&nbsp; └── <span class="file">workflowTemplates.ts</span> <span class="comment">// preset workflow JSON</span><br>
+<br>
+&nbsp;└── <span class="file">App.tsx</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// layout shell, ReactFlowProvider</span>
+    </div>
+  </div>
+
+  <!-- WORKFLOWS -->
+  <div class="panel" id="panel-workflows">
+    <div class="section-label">Pre-built workflow templates to showcase in your demo</div>
+    <div class="wf-grid">
+
+      <div class="wf-card">
+        <div class="wf-card-header">
+          <div class="wf-icon bg-green"><span style="font-size:16px">🧑‍💼</span></div>
+          <div>
+            <h3>Employee Onboarding</h3>
+            <div class="node-badge bg-green txt-green">Recommended primary demo</div>
+          </div>
+        </div>
+        <p class="subtitle">New hire → full access, 7 automated steps across HR, IT, and Facilities</p>
+        <ul class="step-list">
+          <li><span class="step-num bg-green txt-green">1</span>Start — Hiring manager submits form (name, dept, start date)</li>
+          <li><span class="step-num bg-green txt-green">2</span>Task — Collect offer letter &amp; I-9 documents (HR assignee)</li>
+          <li><span class="step-num bg-green txt-green">3</span>Approval — HRBP approves new hire package (auto-approve &gt;90)</li>
+          <li><span class="step-num bg-green txt-green">4</span>Automated — Generate offer PDF (generate_doc action)</li>
+          <li><span class="step-num bg-green txt-green">5</span>Automated — Send welcome email (send_email action)</li>
+          <li><span class="step-num bg-green txt-green">6</span>Task — IT creates accounts &amp; provisions equipment</li>
+          <li><span class="step-num bg-green txt-green">7</span>Task — Benefits enrollment form sent (HR assignee)</li>
+          <li><span class="step-num bg-green txt-green">8</span>End — Onboarding complete, summary report generated</li>
+        </ul>
+      </div>
+
+      <div class="wf-card">
+        <div class="wf-card-header">
+          <div class="wf-icon bg-amber"><span style="font-size:16px">🏖️</span></div>
+          <div>
+            <h3>Leave Request Approval</h3>
+            <div class="node-badge bg-amber txt-amber">Best approval flow demo</div>
+          </div>
+        </div>
+        <p class="subtitle">Employee self-service time-off with manager + HR sign-off chain</p>
+        <ul class="step-list">
+          <li><span class="step-num bg-amber txt-amber">1</span>Start — Employee submits leave request (dates, type, reason)</li>
+          <li><span class="step-num bg-amber txt-amber">2</span>Approval — Direct manager reviews &amp; approves/rejects</li>
+          <li><span class="step-num bg-amber txt-amber">3</span>Automated — Check leave balance via mock API</li>
+          <li><span class="step-num bg-amber txt-amber">4</span>Approval — HR approves final (auto-approve for &lt; 3 days)</li>
+          <li><span class="step-num bg-amber txt-amber">5</span>Automated — Update calendar &amp; send confirmation email</li>
+          <li><span class="step-num bg-amber txt-amber">6</span>End — Leave confirmed, employee notified</li>
+        </ul>
+      </div>
+
+      <div class="wf-card">
+        <div class="wf-card-header">
+          <div class="wf-icon bg-coral"><span style="font-size:16px">🚪</span></div>
+          <div>
+            <h3>Employee Offboarding</h3>
+            <div class="node-badge bg-coral txt-coral">Shows parallel branching</div>
+          </div>
+        </div>
+        <p class="subtitle">Resignation → access revocation, equipment return, final payroll</p>
+        <ul class="step-list">
+          <li><span class="step-num bg-coral txt-coral">1</span>Start — Resignation letter submitted by employee</li>
+          <li><span class="step-num bg-coral txt-coral">2</span>Approval — HR decides retain or release (exit interview)</li>
+          <li><span class="step-num bg-coral txt-coral">3</span>Task — Schedule &amp; conduct exit interview</li>
+          <li><span class="step-num bg-coral txt-coral">4</span>Automated — Revoke all system access (deactivate_accounts)</li>
+          <li><span class="step-num bg-coral txt-coral">5</span>Task — Equipment return checklist (IT assignee)</li>
+          <li><span class="step-num bg-coral txt-coral">6</span>Automated — Process final payroll &amp; generate separation doc</li>
+          <li><span class="step-num bg-coral txt-coral">7</span>Automated — Send farewell email to team</li>
+          <li><span class="step-num bg-coral txt-coral">8</span>End — Offboarding complete, compliance record saved</li>
+        </ul>
+      </div>
+
+      <div class="wf-card">
+        <div class="wf-card-header">
+          <div class="wf-icon bg-blue"><span style="font-size:16px">📋</span></div>
+          <div>
+            <h3>Document Verification</h3>
+            <div class="node-badge bg-blue txt-blue">Good for validation nodes</div>
+          </div>
+        </div>
+        <p class="subtitle">Background checks, ID verification, and compliance document review</p>
+        <ul class="step-list">
+          <li><span class="step-num bg-blue txt-blue">1</span>Start — Trigger background check (candidate ID, role)</li>
+          <li><span class="step-num bg-blue txt-blue">2</span>Task — Collect ID documents from candidate</li>
+          <li><span class="step-num bg-blue txt-blue">3</span>Automated — Run background check API (mock)</li>
+          <li><span class="step-num bg-blue txt-blue">4</span>Approval — HR reviews background report (Director level)</li>
+          <li><span class="step-num bg-blue txt-blue">5</span>Automated — Generate clearance certificate (generate_doc)</li>
+          <li><span class="step-num bg-blue txt-blue">6</span>End — Verification passed, proceed to offer</li>
+        </ul>
+      </div>
+
+      <div class="wf-card">
+        <div class="wf-card-header">
+          <div class="wf-icon bg-purple"><span style="font-size:16px">🎯</span></div>
+          <div>
+            <h3>Performance Review</h3>
+            <div class="node-badge bg-purple txt-purple">Bonus if time allows</div>
+          </div>
+        </div>
+        <p class="subtitle">Annual review cycle with self-assessment, manager review, and HR sign-off</p>
+        <ul class="step-list">
+          <li><span class="step-num bg-purple txt-purple">1</span>Start — Review cycle initiated (employee ID, period)</li>
+          <li><span class="step-num bg-purple txt-purple">2</span>Task — Employee completes self-assessment form</li>
+          <li><span class="step-num bg-purple txt-purple">3</span>Task — Manager completes peer review</li>
+          <li><span class="step-num bg-purple txt-purple">4</span>Approval — HRBP calibration review &amp; rating approval</li>
+          <li><span class="step-num bg-purple txt-purple">5</span>Automated — Generate performance report PDF</li>
+          <li><span class="step-num bg-purple txt-purple">6</span>Automated — Send rating notification email</li>
+          <li><span class="step-num bg-purple txt-purple">7</span>End — Review complete, record archived</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- NODES -->
+  <div class="panel" id="panel-nodes">
+    <div class="section-label">Node form fields — controlled components with TypeScript types</div>
+    <div class="node-grid">
+
+      <div class="node-card">
+        <div class="node-card-head bg-green" style="border-bottom: 0.5px solid var(--color-border-tertiary);">
+          <span style="width:10px;height:10px;border-radius:50%;background:#3B6D11;display:inline-block"></span>
+          <span class="txt-green">Start Node</span>
+        </div>
+        <div class="node-card-body" style="padding-top:10px">
+          <div class="field-row"><span class="field-name">Workflow title</span><span class="field-type">string</span><span class="field-req">required</span></div>
+          <div class="field-row"><span class="field-name">Trigger type</span><span class="field-type">enum</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">Metadata (KV pairs)</span><span class="field-type">Record&lt;string,string&gt;</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">Initiated by</span><span class="field-type">string</span><span class="field-opt">optional</span></div>
+        </div>
+      </div>
+
+      <div class="node-card">
+        <div class="node-card-head bg-blue" style="border-bottom: 0.5px solid var(--color-border-tertiary);">
+          <span style="width:10px;height:10px;border-radius:3px;background:#185FA5;display:inline-block"></span>
+          <span class="txt-blue">Task Node</span>
+        </div>
+        <div class="node-card-body" style="padding-top:10px">
+          <div class="field-row"><span class="field-name">Title</span><span class="field-type">string</span><span class="field-req">required</span></div>
+          <div class="field-row"><span class="field-name">Description</span><span class="field-type">string</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">Assignee</span><span class="field-type">string</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">Due date</span><span class="field-type">date</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">Priority</span><span class="field-type">enum</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">Custom fields (KV)</span><span class="field-type">Record&lt;string,string&gt;</span><span class="field-opt">optional</span></div>
+        </div>
+      </div>
+
+      <div class="node-card">
+        <div class="node-card-head bg-amber" style="border-bottom: 0.5px solid var(--color-border-tertiary);">
+          <span style="width:10px;height:10px;transform:rotate(45deg);background:#854F0B;display:inline-block"></span>
+          <span class="txt-amber">Approval Node</span>
+        </div>
+        <div class="node-card-body" style="padding-top:10px">
+          <div class="field-row"><span class="field-name">Title</span><span class="field-type">string</span><span class="field-req">required</span></div>
+          <div class="field-row"><span class="field-name">Approver role</span><span class="field-type">enum: Manager | HRBP | Director</span><span class="field-req">required</span></div>
+          <div class="field-row"><span class="field-name">Auto-approve threshold</span><span class="field-type">number (0–100)</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">Reject action</span><span class="field-type">enum</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">SLA (hours)</span><span class="field-type">number</span><span class="field-opt">optional</span></div>
+        </div>
+      </div>
+
+      <div class="node-card">
+        <div class="node-card-head bg-purple" style="border-bottom: 0.5px solid var(--color-border-tertiary);">
+          <span style="font-size:12px;">⚡</span>
+          <span class="txt-purple">Automated Step Node</span>
+        </div>
+        <div class="node-card-body" style="padding-top:10px">
+          <div class="field-row"><span class="field-name">Title</span><span class="field-type">string</span><span class="field-req">required</span></div>
+          <div class="field-row"><span class="field-name">Action (from API)</span><span class="field-type">AutomationAction</span><span class="field-req">required</span></div>
+          <div class="field-row"><span class="field-name">Dynamic params</span><span class="field-type">string[] (from action.params)</span><span class="field-req">required</span></div>
+          <div class="field-row"><span class="field-name">Retry count</span><span class="field-type">number</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">On failure</span><span class="field-type">enum: stop | skip | retry</span><span class="field-opt">optional</span></div>
+        </div>
+      </div>
+
+      <div class="node-card">
+        <div class="node-card-head bg-coral" style="border-bottom: 0.5px solid var(--color-border-tertiary);">
+          <span style="width:10px;height:10px;border-radius:50%;background:#993C1D;border:2px solid #993C1D;display:inline-block"></span>
+          <span class="txt-coral">End Node</span>
+        </div>
+        <div class="node-card-body" style="padding-top:10px">
+          <div class="field-row"><span class="field-name">End message</span><span class="field-type">string</span><span class="field-req">required</span></div>
+          <div class="field-row"><span class="field-name">Generate summary</span><span class="field-type">boolean toggle</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">Notify stakeholders</span><span class="field-type">boolean toggle</span><span class="field-opt">optional</span></div>
+          <div class="field-row"><span class="field-name">Archive record</span><span class="field-type">boolean toggle</span><span class="field-opt">optional</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">TypeScript discriminated union pattern</div>
+    <div class="folder-tree" style="font-size:12px;line-height:1.9">
+<span class="comment">// types/nodes.ts — key to type safety evaluation</span><br>
+<span class="dir">type NodeType</span> = 'start' | 'task' | 'approval' | 'automated' | 'end'<br><br>
+<span class="dir">interface StartData</span> { type: 'start'; title: string; metadata: Record&lt;string,string&gt; }<br>
+<span class="dir">interface TaskData</span> { type: 'task'; title: string; description?: string; assignee?: string; dueDate?: string; customFields: Record&lt;string,string&gt; }<br>
+<span class="dir">interface ApprovalData</span> { type: 'approval'; title: string; approverRole: 'Manager'|'HRBP'|'Director'; autoApproveThreshold?: number }<br>
+<span class="dir">interface AutomatedData</span> { type: 'automated'; title: string; actionId: string; params: Record&lt;string,string&gt; }<br>
+<span class="dir">interface EndData</span> { type: 'end'; endMessage: string; generateSummary: boolean }<br><br>
+<span class="dir">type NodeData</span> = StartData | TaskData | ApprovalData | AutomatedData | EndData<br>
+<span class="dir">type WorkflowNode</span> = Node&lt;NodeData&gt; &nbsp;&nbsp;<span class="comment">// React Flow Node generic</span>
+    </div>
+  </div>
+
+  <!-- API -->
+  <div class="panel" id="panel-api">
+    <div class="section-label">Mock API layer — recommended: MSW (Mock Service Worker)</div>
+
+    <div class="folder-tree" style="font-size:12px;line-height:1.9;margin-bottom:16px">
+<span class="comment">// GET /automations — response</span><br>
+[<br>
+&nbsp;{ id: "send_email",&nbsp;&nbsp;&nbsp;&nbsp;label: "Send Email",&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;params: ["to", "subject", "body"] },<br>
+&nbsp;{ id: "generate_doc",&nbsp; label: "Generate Document",&nbsp; params: ["template", "recipient", "format"] },<br>
+&nbsp;{ id: "deactivate",&nbsp;&nbsp;&nbsp; label: "Revoke System Access",params: ["userId", "systems"] },<br>
+&nbsp;{ id: "update_hris",&nbsp;&nbsp; label: "Update HRIS Record",&nbsp; params: ["employeeId", "field", "value"] },<br>
+&nbsp;{ id: "notify_slack",&nbsp; label: "Send Slack Notify",&nbsp;&nbsp; params: ["channel", "message"] },<br>
+&nbsp;{ id: "schedule_meet", label: "Schedule Meeting",&nbsp;&nbsp;&nbsp; params: ["attendees", "topic", "date"] }<br>
+]
+    </div>
+
+    <div class="folder-tree" style="font-size:12px;line-height:1.9;margin-bottom:16px">
+<span class="comment">// POST /simulate — accepts workflow JSON, returns step log</span><br>
+<span class="dir">Request:</span> { nodes: WorkflowNode[], edges: Edge[] }<br><br>
+<span class="dir">Response:</span> {<br>
+&nbsp;valid: boolean,<br>
+&nbsp;errors: string[],&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// e.g. "Cycle detected", "No End node"</span><br>
+&nbsp;steps: [<br>
+&nbsp;&nbsp;{ nodeId: "n1", label: "Trigger: New Hire Onboarding",&nbsp;status: "completed", ts: 0 },<br>
+&nbsp;&nbsp;{ nodeId: "n2", label: "Task: Collect Documents",&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;status: "completed", ts: 1200 },<br>
+&nbsp;&nbsp;{ nodeId: "n3", label: "Approval: HRBP Review",&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;status: "approved",&nbsp;&nbsp;ts: 3600 },<br>
+&nbsp;&nbsp;{ nodeId: "n4", label: "Auto: Send Welcome Email",&nbsp;&nbsp;&nbsp;status: "completed", ts: 3601 },<br>
+&nbsp;&nbsp;{ nodeId: "n5", label: "End: Onboarding Complete",&nbsp;&nbsp;&nbsp;status: "completed", ts: 7200 }<br>
+&nbsp;]<br>
+}
+    </div>
+
+    <div class="section-label">Graph validation logic (utils/graphValidation.ts)</div>
+    <div class="folder-tree" style="font-size:12px;line-height:1.9">
+<span class="comment">// Checks to implement (evaluated in Sandbox Panel)</span><br>
+✓ &nbsp;Exactly one Start node exists<br>
+✓ &nbsp;Exactly one End node exists (or more for branching)<br>
+✓ &nbsp;All nodes are connected (no isolated nodes)<br>
+✓ &nbsp;No cycles detected (DFS / topological sort)<br>
+✓ &nbsp;Start node has no incoming edges<br>
+✓ &nbsp;End node has no outgoing edges<br>
+✓ &nbsp;Required fields filled in all nodes (per NodeData type)
+    </div>
+  </div>
+
+  <!-- TECH -->
+  <div class="panel" id="panel-tech">
+    <div class="section-label">Recommended technology choices</div>
+    <div class="tech-grid">
+      <div class="tech-card">
+        <h4>Core</h4>
+        <span class="tech-tag">React 18</span>
+        <span class="tech-tag">TypeScript 5</span>
+        <span class="tech-tag">Vite</span>
+        <span class="tech-tag">React Flow v11</span>
+      </div>
+      <div class="tech-card">
+        <h4>State management</h4>
+        <span class="tech-tag">Zustand</span>
+        <span class="tech-tag">React.useReducer</span>
+        <span class="tech-tag">React Flow useNodesState</span>
+      </div>
+      <div class="tech-card">
+        <h4>Mock API</h4>
+        <span class="tech-tag">MSW v2</span>
+        <span class="tech-tag">or JSON-server</span>
+        <span class="tech-tag">or local mock files</span>
+      </div>
+      <div class="tech-card">
+        <h4>Forms</h4>
+        <span class="tech-tag">React Hook Form</span>
+        <span class="tech-tag">Zod validation</span>
+        <span class="tech-tag">Controlled components</span>
+      </div>
+      <div class="tech-card">
+        <h4>Styling</h4>
+        <span class="tech-tag">Tailwind CSS</span>
+        <span class="tech-tag">CSS Modules (fallback)</span>
+        <span class="tech-tag">CSS variables</span>
+      </div>
+      <div class="tech-card">
+        <h4>Bonus features</h4>
+        <span class="tech-tag">React Flow MiniMap</span>
+        <span class="tech-tag">React Flow Controls</span>
+        <span class="tech-tag">use-undoable (undo)</span>
+        <span class="tech-tag">JSON export/import</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">Key React Flow APIs to use (shows proficiency)</div>
+    <div class="folder-tree" style="font-size:12px;line-height:1.9">
+useNodesState, useEdgesState &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// reactive graph state</span><br>
+useReactFlow &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// programmatic access: fitView, getNodes</span><br>
+onConnect, onConnectStart, onConnectEnd &nbsp;<span class="comment">// edge creation handlers</span><br>
+onNodeClick, onNodeDragStop &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// selection + form open</span><br>
+nodeTypes (custom map) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// register all 5 custom nodes</span><br>
+Handle (source/target) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// connection points on nodes</span><br>
+onDrop + onDragOver &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// drag from sidebar → canvas</span><br>
+Background, MiniMap, Controls &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// built-in UI components</span><br>
+isValidConnection &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// prevent invalid edge types</span>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="panel" id="panel-timeline">
+    <div class="section-label">Recommended 4–6 hour build sequence</div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-dot bg-green txt-green">1</div>
+        <div class="tl-content">
+          <h4>Project scaffold + types (30 min)</h4>
+          <p>Vite + React + TS + Tailwind + React Flow install. Define all TypeScript interfaces in types/. This is the foundation — get it right first.</p>
+          <div class="tl-tags"><span class="tl-tag">vite create</span><span class="tl-tag">types/nodes.ts</span><span class="tl-tag">types/workflow.ts</span></div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot bg-blue txt-blue">2</div>
+        <div class="tl-content">
+          <h4>Canvas shell + 5 custom nodes (60 min)</h4>
+          <p>WorkflowCanvas.tsx with ReactFlowProvider. Build BaseNode.tsx, then all 5 node components with proper Handles. Register in nodeTypes map.</p>
+          <div class="tl-tags"><span class="tl-tag">WorkflowCanvas</span><span class="tl-tag">BaseNode</span><span class="tl-tag">nodeTypes map</span></div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot bg-amber txt-amber">3</div>
+        <div class="tl-content">
+          <h4>Sidebar drag-and-drop (30 min)</h4>
+          <p>NodeSidebar with draggable palette items. Implement onDrop/onDragOver on the canvas to create nodes at drop position.</p>
+          <div class="tl-tags"><span class="tl-tag">NodeSidebar</span><span class="tl-tag">onDrop</span><span class="tl-tag">screenToFlowPosition</span></div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot bg-purple txt-purple">4</div>
+        <div class="tl-content">
+          <h4>Node form panel — all 5 forms (90 min) ★ Key criterion</h4>
+          <p>NodeFormPanel dispatches to per-node forms. React Hook Form + Zod. KeyValueEditor reusable component. AutomatedForm fetches from /automations and renders dynamic param fields. This is the most evaluated section — spend the most time here.</p>
+          <div class="tl-tags"><span class="tl-tag">NodeFormPanel</span><span class="tl-tag">React Hook Form</span><span class="tl-tag">Zod</span><span class="tl-tag">KeyValueEditor</span><span class="tl-tag">dynamic fields</span></div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot bg-green txt-green">5</div>
+        <div class="tl-content">
+          <h4>Mock API layer (30 min)</h4>
+          <p>Set up MSW handlers for GET /automations and POST /simulate. useAutomations hook. Write graphValidation.ts (cycle detection, connectivity check).</p>
+          <div class="tl-tags"><span class="tl-tag">MSW handlers</span><span class="tl-tag">useAutomations</span><span class="tl-tag">graphValidation</span></div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot bg-coral txt-coral">6</div>
+        <div class="tl-content">
+          <h4>Sandbox panel + execution log (45 min)</h4>
+          <p>SandboxPanel serializes graph → POST /simulate → renders timeline log. Show validation errors inline. Step-through animation for the log entries.</p>
+          <div class="tl-tags"><span class="tl-tag">SandboxPanel</span><span class="tl-tag">ExecutionLog</span><span class="tl-tag">useSimulate</span></div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot bg-amber txt-amber">7</div>
+        <div class="tl-content">
+          <h4>Pre-built templates + polish (45 min)</h4>
+          <p>Load onboarding + leave request as template buttons. Add minimap, zoom controls. JSON export/import if time allows. Write the README (architecture, decisions, assumptions, what's left).</p>
+          <div class="tl-tags"><span class="tl-tag">workflowTemplates.ts</span><span class="tl-tag">MiniMap</span><span class="tl-tag">README.md</span><span class="tl-tag">JSON export</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function show(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
